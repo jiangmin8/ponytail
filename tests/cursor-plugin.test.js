@@ -21,6 +21,10 @@ function read(relPath) {
   return fs.readFileSync(path.join(root, relPath), 'utf8');
 }
 
+function stripFrontmatter(text) {
+  return text.replace(/^---\n[\s\S]*?\n---\n*/, '').trim();
+}
+
 test('Cursor adapter file exists', () => {
   assert.ok(fs.existsSync(path.join(root, ADAPTER)), `${ADAPTER} must exist`);
 });
@@ -34,6 +38,6 @@ test('Cursor adapter carries the ponytail rules', () => {
 
 test('Cursor adapter rules match AGENTS.md', () => {
   const agents = read('AGENTS.md').replace(/\n\n\(Yes, this file also applies[\s\S]*?\)\n?$/, '').trim();
-  const adapter = read(ADAPTER).trim();
+  const adapter = stripFrontmatter(read(ADAPTER));
   assert.equal(adapter, agents, 'adapter body must match AGENTS.md');
 });
