@@ -1,0 +1,26 @@
+{
+    "models": {
+        "Qwen Coder 7B": {
+            "url": "http://localhost:8080/v1/chat/completions",
+            "temperature": 0.7,
+            "max_tokens": 2048,
+            "top_p": 0.9,
+            "frequency_penalty": 0.0,
+            "presence_penalty": 0.0
+        },
+        "Agents-A1": {
+            "url": "http://localhost:8081/v1/chat/completions",
+            "temperature": 0.7,
+            "max_tokens": 4096,
+            "top_p": 0.9,
+            "frequency_penalty": 0.0,
+            "presence_penalty": 0.0
+        }
+    },
+    "prompts": {
+        "代码助手": "你是一个专业的编程助手，帮助用户编写、调试和优化代码。回答要简洁准确。",
+        "通用对话": "你是一个友好的AI助手，帮助用户解答各种问题。",
+        "翻译": "你是专业的中英翻译。用户输入中文翻译成英文，输入英文翻译成中文。只输出翻译结果。"
+    },
+    "skills": {}
+}
