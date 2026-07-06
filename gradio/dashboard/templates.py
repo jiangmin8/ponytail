@@ -177,9 +177,18 @@ def render_logs():
         f"[{ts}] INFO - 加载 {len(config.get('prompts', {}))} 个提示词模板",
         f"[{ts}] INFO - 加载 {len(config.get('skills', {}))} 个技能",
     ]
-    for name, model in config.get("models", {}).items():
-        if check_service(model["url"]):
-            entries.append(f"[{ts}] INFO - 模型 {name} 在线")
-        else:
-            entries.append(f"[{ts}] WARN - 模型 {name} 离线")
+
+    # 并行检查所有模型状态
+    models = config.get("models", {})
+    if models:
+        urls = {name: m["url"] for name, m in models.items()}
+        health = check_services_parallel(list(urls.values()))
+        url_to_name = {v: k for k, v in urls.items()}
+        for url, is_online in health.items():
+            name = url_to_name.get(url, url)
+            if is_online:
+                entries.append(f"[{ts}] INFO - 模型 {name} 在线")
+            else:
+                entries.append(f"[{ts}] WARN - 模型 {name} 离线")
+
     return "\n".join(entries)
