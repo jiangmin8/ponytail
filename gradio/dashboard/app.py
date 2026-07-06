@@ -18,6 +18,10 @@ from .templates import (
     format_mcp_status, render_stats, render_logs,
 )
 from .style import CSS
+from .observability import (
+    trace_performance, log_request, log_response, log_error,
+    log_config_change, log_chat_event, render_metrics_html,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("dashboard")
@@ -53,7 +57,9 @@ def _backup_config():
 
 # ---- Model CRUD ----
 
+@trace_performance("add_model")
 def add_model(name, url, temp, max_tokens, top_p, freq, pres):
+    log_request("add_model", {"name": name, "url": url})
     if not _check_rate():
         return "✗ 请求过于频繁，请稍后再试"
     if err := validate_model_name(name):
@@ -67,13 +73,16 @@ def add_model(name, url, temp, max_tokens, top_p, freq, pres):
         "top_p": top_p, "frequency_penalty": freq, "presence_penalty": pres,
     }
     save_config(config)
+    log_config_change("add", "model", {"name": name, "url": url})
     result = f"✓ 模型 '{name}' 已添加"
     if param_err:
         result += f"（注意: {param_err}）"
     return result
 
 
+@trace_performance("delete_model")
 def delete_model(name):
+    log_request("delete_model", {"name": name})
     if not _check_rate():
         return "✗ 请求过于频繁，请稍后再试"
     config = load_config()
@@ -81,6 +90,7 @@ def delete_model(name):
         _backup_config()
         del config["models"][name]
         save_config(config)
+        log_config_change("delete", "model", {"name": name})
         return f"✓ 模型 '{name}' 已删除（备份已保存）"
     return f"✗ 模型 '{name}' 不存在"
 
@@ -269,11 +279,13 @@ def create_app():
                         params_result = gr.Textbox(label="操作结果", interactive=False, lines=1)
 
                 selected_model.change(get_model_params, inputs=[selected_model], outputs=[model_temp, model_max_tokens, model_top_p, model_freq, model_presence])
-                add_model_btn.click(add_model, inputs=[new_model_name, new_model_url, model_temp, model_max_tokens, model_top_p, model_freq, model_presence], outputs=[add_result])
-                add_model_btn.click(format_model_status, outputs=[models_list])
+                add_model_btn.click(add_model, inputs=[new_model_name, new_model_url, model_temp, model_max_tokens, model_top_p, model_freq, model_presence], outputs=[add_result]).then(
+                    format_model_status, outputs=[models_list]
+                )
                 save_params_btn.click(update_model_params, inputs=[selected_model, model_temp, model_max_tokens, model_top_p, model_freq, model_presence], outputs=[params_result])
-                delete_model_btn.click(delete_model, inputs=[selected_model], outputs=[params_result])
-                delete_model_btn.click(format_model_status, outputs=[models_list])
+                delete_model_btn.click(delete_model, inputs=[selected_model], outputs=[params_result]).then(
+                    format_model_status, outputs=[models_list]
+                )
                 demo.load(format_model_status, outputs=[models_list])
 
             # === 提示词管理 ===
@@ -297,10 +309,12 @@ def create_app():
                         delete_result = gr.Textbox(label="操作结果", interactive=False, lines=1)
 
                 selected_template.change(get_prompt_content, inputs=[selected_template], outputs=[template_display])
-                create_btn.click(add_prompt, inputs=[template_name, template_content], outputs=[create_result])
-                create_btn.click(format_prompt_list, outputs=[preset_list])
-                delete_btn.click(delete_prompt, inputs=[selected_template], outputs=[delete_result])
-                delete_btn.click(format_prompt_list, outputs=[preset_list])
+                create_btn.click(add_prompt, inputs=[template_name, template_content], outputs=[create_result]).then(
+                    format_prompt_list, outputs=[preset_list]
+                )
+                delete_btn.click(delete_prompt, inputs=[selected_template], outputs=[delete_result]).then(
+                    format_prompt_list, outputs=[preset_list]
+                )
                 demo.load(format_prompt_list, outputs=[preset_list])
 
             # === 技能管理 ===
@@ -319,10 +333,12 @@ def create_app():
                         skill_result = gr.Textbox(label="操作结果", interactive=False, lines=1)
 
                 selected_skill.change(get_skill_desc, inputs=[selected_skill], outputs=[skill_desc])
-                enable_btn.click(toggle_skill, inputs=[selected_skill, gr.State(True)], outputs=[skill_result])
-                enable_btn.click(format_skills_list, outputs=[skills_list])
-                disable_btn.click(toggle_skill, inputs=[selected_skill, gr.State(False)], outputs=[skill_result])
-                disable_btn.click(format_skills_list, outputs=[skills_list])
+                enable_btn.click(toggle_skill, inputs=[selected_skill, gr.State(True)], outputs=[skill_result]).then(
+                    format_skills_list, outputs=[skills_list]
+                )
+                disable_btn.click(toggle_skill, inputs=[selected_skill, gr.State(False)], outputs=[skill_result]).then(
+                    format_skills_list, outputs=[skills_list]
+                )
                 demo.load(format_skills_list, outputs=[skills_list])
 
             # === MCP 管理 ===
@@ -344,8 +360,9 @@ def create_app():
                         mcp_add_result = gr.Textbox(label="添加结果", interactive=False, lines=1)
 
                 refresh_mcp_btn.click(format_mcp_status, outputs=[mcp_status])
-                add_mcp_btn.click(add_mcp_server, inputs=[mcp_name, mcp_url, mcp_transport, mcp_desc], outputs=[mcp_add_result])
-                add_mcp_btn.click(format_mcp_status, outputs=[mcp_status])
+                add_mcp_btn.click(add_mcp_server, inputs=[mcp_name, mcp_url, mcp_transport, mcp_desc], outputs=[mcp_add_result]).then(
+                    format_mcp_status, outputs=[mcp_status]
+                )
                 demo.load(format_mcp_status, outputs=[mcp_status])
 
             # === 日志 ===

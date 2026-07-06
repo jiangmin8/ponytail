@@ -2,6 +2,8 @@
 import html as _html
 import time
 
+import requests
+
 from .config import load_config, load_mcp_config
 from .services import check_service, check_services_parallel, get_gpu_stats, get_system_stats, stat_color
 
